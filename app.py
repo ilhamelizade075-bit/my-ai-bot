@@ -26,7 +26,7 @@ def get_ai_response(contents):
     if not client:
         return "GEMINI_API_KEY mühit dəyişəni (Environment Variable) təyin edilməyib.", 500
 
-    models_to_try = ["gemini-2.5-flash"]
+    models_to_try = ["gemini-3.8-flash", "gemini-2.5-flash"]
     last_error = ""
 
     for model_name in models_to_try:
