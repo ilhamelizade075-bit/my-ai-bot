@@ -26,7 +26,7 @@ def get_ai_response(contents):
     if not client:
         return "GEMINI_API_KEY mühit dəyişəni (Environment Variable) təyin edilməyib.", 500
 
-    models_to_try = ["gemini-3.8-flash", "gemini-2.5-flash"]
+    models_to_try = ["gemini-3.8-flash"]
     last_error = ""
 
     for model_name in models_to_try:
@@ -58,7 +58,7 @@ def get_ai_response(contents):
     if "API_KEY_INVALID" in last_error or "401" in last_error or "403" in last_error:
         return "GEMINI_API_KEY yanlışdır və ya icazəsi yoxdur.", 401
 
-    return f"AI cavab verə bilmədi: {last_error[:200]}", 500
+    return f"AI cavab verə bilmədi: {last_error[:250]}", 500
 
 
 @app.route("/")
