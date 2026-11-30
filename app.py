@@ -26,8 +26,15 @@ def get_ai_response(contents):
     if not client:
         return "GEMINI_API_KEY mühit dəyişəni (Environment Variable) təyin edilməyib.", 500
 
-    models_to_try = ["gemini-3.8-flash"]
+    # Əsas modeldən başlayaraq sıxlıq (503) olarsa digər modelləri yoxlayır
+    models_to_try = [
+        "gemini-3.8-flash",
+        "gemini-3.8-flash-lite",
+        "gemini-3.8-pro"
+    ]
+
     last_error = ""
+    had_503 = False
 
     for model_name in models_to_try:
         max_retries = 2
@@ -41,15 +48,19 @@ def get_ai_response(contents):
                 text = getattr(response, "text", None)
                 if text and text.strip():
                     return text, 200
-                return "Modeldən boş cavab qayıtdı. Yenidən cəhd edin.", 502
+                last_error = "Modeldən boş cavab qayıtdı."
+                break
 
             except Exception as e:
                 last_error = str(e)
                 print(f"[Gemini Error | {model_name} | attempt {attempt + 1}]: {last_error}")
 
-                if ("503" in last_error or "UNAVAILABLE" in last_error) and attempt < max_retries - 1:
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
+                if "503" in last_error or "UNAVAILABLE" in last_error:
+                    had_503 = True
+                    if attempt < max_retries - 1:
+                        time.sleep(1.0 * (attempt + 1))
+                        continue
+                # Model tapılmasa (404) və ya yüklənmə (503) bitdisə növbəti modelə keç
                 break
 
     if "429" in last_error or "RESOURCE_EXHAUSTED" in last_error or "quota" in last_error.lower():
@@ -57,6 +68,9 @@ def get_ai_response(contents):
 
     if "API_KEY_INVALID" in last_error or "401" in last_error or "403" in last_error:
         return "GEMINI_API_KEY yanlışdır və ya icazəsi yoxdur.", 401
+
+    if had_503:
+        return "Hal-hazırda modellərdə müvəqqəti sıxlıq var. 5-10 saniyə gözləyib yenidən yaz.", 503
 
     return f"AI cavab verə bilmədi: {last_error[:250]}", 500
 
